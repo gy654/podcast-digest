@@ -1,0 +1,32 @@
+{
+  "_comment": "Source of truth for which shows the daily digest tracks. The Home tab's 'Add a show' form can download an updated copy of this file; save it back here (replacing this one) and the next morning's run will create a tab for any new show. Each show: id (tab id, kebab-case), name, mode (transcript|notes|feed), and the URL(s) to fetch.",
+  "shows": [
+    {
+      "id": "ologies",
+      "name": "Ologies with Alie Ward",
+      "mode": "transcript",
+      "episodesUrl": "https://www.alieward.com/ologies",
+      "transcriptsUrl": "https://www.alieward.com/ologies-extras",
+      "note": "Transcript-only: add an episode only once its transcript PDF is published."
+    },
+    {
+      "id": "overthink",
+      "name": "Overthink",
+      "mode": "notes",
+      "url": "https://overthinkpodcast.com/"
+    },
+    {
+      "id": "crust",
+      "name": "Eat Your Crust",
+      "mode": "feed",
+      "feed": "https://rss.buzzsprout.com/276729.rss"
+    },
+    {
+      "id": "sv101",
+      "name": "硅谷101",
+      "mode": "auto",
+      "url": "https://sv101.fireside.fm/",
+      "feed": "https://sv101.fireside.fm/rss"
+    }
+  ]
+}

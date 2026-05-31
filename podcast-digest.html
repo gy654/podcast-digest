@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podcast Daily Digest</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #f6f5f1; color: #1c1a17;
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    transition: background .7s ease;
+    background-attachment: fixed;
+  }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 40px 22px 80px; }
+  header { margin-bottom: 18px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -0.02em; }
+  .sub { color: #6a655d; font-size: 15px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 22px 0 26px; border-bottom: 1px solid #e6e2d9; }
+  .tab {
+    appearance: none; border: 1px solid transparent; background: transparent; cursor: pointer;
+    font: inherit; font-weight: 600; font-size: 14px; color: #6a655d;
+    padding: 10px 16px; border-radius: 10px 10px 0 0; margin-bottom: -1px;
+  }
+  .tab:hover { color: #1c1a17; }
+  .tab.active { color: #b25a2f; background: #fff; border-color: #e6e2d9; border-bottom-color: #fff; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Card */
+  .card {
+    background: #fff; border: 1px solid #e6e2d9; border-radius: 14px;
+    padding: 24px 26px; margin: 0 0 18px; box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .stamp { font-size: 12px; color: #b29b86; margin: 0 0 10px; display: flex; gap: 8px; align-items: center; }
+  .badge { background: #f1e9e1; color: #b25a2f; font-weight: 700; font-size: 10.5px;
+    letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; }
+  .badge.notes { color: #8a847a; background: #efeee9; }
+  .ep { font-size: 22px; font-weight: 650; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .meta { font-size: 13px; color: #8a847a; margin: 0 0 16px; }
+  h3 { font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; color: #4a463f; margin: 18px 0 8px; }
+  p { margin: 0 0 12px; }
+  .framing { margin: 0 0 14px; }
+
+  /* Journey */
+  .progress { height: 7px; background: #efece5; border-radius: 999px; overflow: hidden; margin: 4px 0 6px; }
+  .progress > span { display: block; height: 100%; width: 0; background: linear-gradient(90deg,#d98a5b,#b25a2f); transition: width .45s cubic-bezier(.4,0,.2,1); }
+  .counter { font-size: 12px; color: #9a948a; margin: 0 0 14px; }
+  .steps { list-style: none; counter-reset: step; margin: 0; padding: 0; }
+  .steps li {
+    position: relative; padding: 0 0 0 44px; margin: 0 0 16px;
+    opacity: 0; max-height: 0; overflow: hidden; transform: translateY(6px);
+    transition: opacity .45s ease, transform .45s ease, max-height .5s ease, margin .4s ease;
+  }
+  .steps li.revealed { opacity: 1; max-height: 800px; transform: none; }
+  .steps li::before {
+    counter-increment: step; content: counter(step);
+    position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%;
+    background: #f1e9e1; color: #b25a2f; font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .steps li strong { color: #1c1a17; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .btn {
+    appearance: none; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px;
+    border-radius: 999px; padding: 9px 18px; border: 1px solid #b25a2f; background: #b25a2f; color: #fff;
+  }
+  .btn:hover { background: #9d4d27; }
+  .btn.ghost { background: transparent; color: #b25a2f; }
+  .btn.ghost:hover { background: #f7efe9; }
+  .done-note {
+    display: none; margin-top: 8px; padding: 12px 14px; background: #f3f7f1; border: 1px solid #dbe7d6;
+    border-radius: 10px; color: #3f6b3a; font-size: 14px; font-weight: 600;
+  }
+
+  /* Learn more */
+  .learn-more { display: none; margin-top: 18px; border-top: 1px dashed #e6e2d9; padding-top: 14px; }
+  .learn-more h3 { margin-top: 0; }
+  .learn-more ul { margin: 0; padding-left: 18px; }
+  .learn-more li { margin: 0 0 6px; font-size: 14px; }
+  .learn-more a { color: #b25a2f; text-decoration: none; }
+  .learn-more a:hover { text-decoration: underline; }
+
+  /* Home */
+  .home-card h2 { font-size: 22px; margin: 0 0 10px; letter-spacing: -0.01em; }
+  .watchlist { list-style: none; margin: 0 0 8px; padding: 0; }
+  .watchlist li {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 11px 14px; border: 1px solid #e6e2d9; border-radius: 10px; margin: 0 0 8px; background: #fcfbf9;
+  }
+  .watchlist .wl-name { font-weight: 600; }
+  .watchlist .wl-url { font-size: 12.5px; color: #9a948a; word-break: break-all; }
+  .pill { font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; }
+  .pill.tracked { background: #eef5ec; color: #4a7a42; }
+  .pill.pending { background: #f6efe6; color: #b07d3b; }
+  #add-show { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
+  #add-show input {
+    flex: 1 1 220px; font: inherit; font-size: 14px; padding: 10px 13px;
+    border: 1px solid #ddd8cd; border-radius: 10px; background: #fff; color: #1c1a17;
+  }
+  #add-show input:focus { outline: none; border-color: #b25a2f; }
+  .apply-row { margin: 4px 0 4px; }
+  code { background: #f0ede6; padding: 1px 5px; border-radius: 5px; font-size: 13px; }
+
+  a.listen { display: inline-block; margin-top: 14px; font-size: 14px; color: #b25a2f; text-decoration: none; font-weight: 600; }
+  a.listen:hover { text-decoration: underline; }
+  .note { font-size: 12.5px; color: #9a948a; margin-top: 6px; }
+  footer { margin-top: 36px; color: #9a948a; font-size: 12.5px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Podcast Daily Digest</h1>
+    <div class="sub">Pick a show, then reveal each episode's ideas one step at a time. Newest episodes sit at the top.</div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="home" role="tab">Home</button>
+    <button class="tab" data-tab="ologies" role="tab">Ologies</button>
+    <button class="tab" data-tab="overthink" role="tab">Overthink</button>
+    <button class="tab" data-tab="crust" role="tab">Eat Your Crust</button>
+    <button class="tab" data-tab="sv101" role="tab">硅谷101</button>
+  </div>
+
+  <!-- ============ HOME ============ -->
+  <section class="panel active" id="home">
+    <article class="card home-card">
+      <h2>Welcome to your podcast tracker</h2>
+      <p>Every morning this page checks each show for a new episode and adds a step-by-step "learning journey" to that show's tab — newest on top, duplicates skipped. Pick a show tab above to read, or add a new show to track below.</p>
+
+      <h3>Shows you're tracking</h3>
+      <ul id="watchlist" class="watchlist"></ul>
+
+      <h3>Add a show</h3>
+      <form id="add-show" autocomplete="off">
+        <input id="show-name" type="text" placeholder="Show name (e.g. Radiolab)" required>
+        <input id="show-url" type="url" placeholder="RSS feed or website URL" required>
+        <button class="btn" type="submit">Add show</button>
+      </form>
+      <p id="add-status" class="note"></p>
+
+      <p class="note">When you add a show it's sent straight to Claude, which writes it into your <code>watchlist.json</code> automatically. It shows as <strong>Pending</strong> below and gets its own tab on the next daily run.</p>
+    </article>
+  </section>
+
+  <!-- ============ OLOGIES ============ -->
+  <section class="panel" id="ologies">
+    <!-- INSERT:ologies -->
+
+    <article class="card" data-ep="ologies::dolorology-pain-encore" data-bg="linear-gradient(165deg,#eef1f5 0%,#dfe4ec 55%,#cfd6e3 100%)" data-img="https://images.squarespace-cdn.com/content/v1/5998d8226f4ca3396027aae2/53461775-cdae-425e-bac5-141253a1dbca/dolorology-rachelzoffness.jpg">
+      <p class="stamp"><span class="badge">From transcript</span> Added May 30, 2026</p>
+      <p class="ep">Dolorology (PAIN) — Encore</p>
+      <p class="meta">with Dr. Rachel Zoffness, pain psychologist &middot; released April 22, 2026</p>
+
+      <h3>What it's about</h3>
+      <p>Pain psychologist Dr. Rachel Zoffness (UCSF) explains what pain actually is, why it isn't a simple damage meter, and how the brain can be retrained to hurt less — pegged to her new book <em>Tell Me Where It Hurts</em>. Built from the full episode transcript.</p>
+
+      <h3>The journey: how pain really works</h3>
+      <p class="framing">Each step rewires a common assumption about pain — reveal them in order.</p>
+      <div class="journey">
+        <div class="progress"><span></span></div>
+        <p class="counter"></p>
+        <ol class="steps">
+          <li><strong>Your guide.</strong> Dr. Rachel Zoffness is a pain psychologist and UCSF clinical professor who treats pain without (only) drugs. Her own chronic childhood pain and a year stuck on the couch drive the mission. "Dolorology," from Latin <em>dolor</em>, is the study of pain.</li>
+          <li><strong>Pain is subjective — only the sufferer can measure it.</strong> "There is absolutely no other way to measure pain other than what someone tells you." Two people with identical broken ankles may honestly rate 5 and 10, and telling someone their 10 is "inaccurate" is the worst thing you can do.</li>
+          <li><strong>Pain is a danger alarm, not a damage gauge.</strong> It's a survival system — people born unable to feel pain "don't live very long." But it can misfire: you can have pain with no damage (that's essentially chronic pain). In 2020 the field updated its 40-year-old definition so pain no longer requires actual injury.</li>
+          <li><strong>The biopsychosocial model — three bubbles, 100% of the time.</strong> Pain always sits at the overlap of <em>biological</em> (tissue, genes, sleep), <em>psychological</em> (thoughts, trauma — see the ACE studies), and <em>social</em> (support, access, racism) factors. Pills and procedures treat only the "bio" third.</li>
+          <li><strong>The brain constructs pain — phantom limbs prove it.</strong> People who lose a limb can feel excruciating pain in the missing part: "if you can have excruciating leg pain in a leg that isn't there… pain is produced somewhere else — the brain." A stubbed toe hurts far more on the day you got fired than over ice cream with friends.</li>
+          <li><strong>Chronic pain is its own disease.</strong> Brain pathways act like muscles — "the more you use them, the bigger and stronger they get." Months of pain "practice" make the brain hypersensitive, reading harmless input as danger (fibromyalgia, where a picnic can trigger agony). The danger message becomes "a big, fat lie."</li>
+          <li><strong>You have a pain "dial."</strong> Three knobs turn pain volume up or down: <em>stress</em>, <em>mood</em>, and <em>attention</em>. Focusing on the hurt amplifies it; distraction lowers it (a screen during a kid's shot). Because 100% of sensory signals pass through the brain's emotion center first, "physical or emotional pain?" is always answered "Yes. Yes."</li>
+          <li><strong>Treatment is counterintuitive.</strong> The brain says "rest and isolate," but recovery is graded re-exposure (CBT) — like opening blinds bit by bit so your eyes adjust. Her case: a teen bedridden 4 years on ~40 meds, walking to the mailbox, then jogging within three months, later a college swim captain. Step one is always <em>education</em> — most patients have never had pain explained.</li>
+          <li><strong>Surprising science.</strong> Redheads need more anesthesia but fewer opioids (a real gene effect); Tylenol can blunt the sting of social rejection ("acetaminophen reduces social pain"); and rubbing a banged knee works via 1965's gate-control theory — touch signals out-race pain signals to the brain.</li>
+          <li><strong>The hopeful close.</strong> A low-pain "recipe" — sleep, hydration, movement, social connection — turns the dial down. Her throughline: "If you're not targeting the brain, you are not targeting pain," and because the brain always changes, "pain can change."</li>
+        </ol>
+        <div class="controls">
+          <button class="btn next">Begin the journey</button>
+          <button class="btn ghost reveal-all">Reveal all</button>
+        </div>
+        <div class="done-note">&#10003; That's the science of pain, start to finish. Go deeper below.</div>
+      </div>
+
+      <div class="learn-more">
+        <h3>Learn more</h3>
+        <ul>
+          <li><a href="https://www.zoffness.com/books/tmwihs"><em>Tell Me Where It Hurts</em> — Dr. Zoffness's new book</a></li>
+          <li><a href="http://zoffness.com">Dr. Zoffness's site (free resources page)</a></li>
+          <li><a href="https://www.jospt.org/do/10.2519/jospt.blog.20200812/full/">The new 2020 definition of pain</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/Gate_control_theory">Gate control theory (why rubbing a knee helps)</a></li>
+          <li><a href="https://www.nih.gov/news-events/nih-research-matters/study-finds-link-between-red-hair-pain-threshold">Red hair &amp; pain threshold (NIH)</a></li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/20548058/">Acetaminophen reduces social pain (study)</a></li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/29353876/">Orchids, tulips &amp; dandelions: sensitivity types</a></li>
+        </ul>
+      </div>
+
+      <a class="listen" href="https://www.alieward.com/ologies/dolorologyencore">Listen, transcript &amp; all links &rarr;</a>
+      <p class="note">Built from the published episode transcript, so the takeaways reflect what was actually said.</p>
+    </article>
+  </section>
+
+  <!-- ============ OVERTHINK ============ -->
+  <section class="panel" id="overthink">
+    <!-- INSERT:overthink -->
+    <article class="card" data-ep="overthink::episode-175-coolness" data-bg="linear-gradient(165deg,#eef2f7 0%,#dde6f0 55%,#cdd9e8 100%)" data-img="https://images.squarespace-cdn.com/content/v1/6075f9084c8e4131ab3851c8/4a530f50-4b62-4fec-a2f5-7840b67a32e3/1.png?format=1500w">
+      <p class="stamp"><span class="badge notes">From show notes</span> Added May 30, 2026</p>
+      <p class="ep">Episode 175: Coolness</p>
+      <p class="meta">with Ellie Anderson &amp; David Peña-Guzmán &middot; released May 26, 2026</p>
+
+      <h3>What it's about</h3>
+      <p>Two philosophy professors take apart "cool" — what it is, where it came from, and whether it's even good — from "swag gap" relationships to Zuckerberg and the manosphere's failed bids at coolness.</p>
+
+      <h3>The journey: decoding "cool"</h3>
+      <p class="framing">Trace cool from its origins to the paradox at its core — one reveal at a time.</p>
+      <div class="journey">
+        <div class="progress"><span></span></div>
+        <p class="counter"></p>
+        <ol class="steps">
+          <li><strong>Where it began.</strong> Cool isn't timeless — the modern idea emerged from Black American culture in the 1930s as composure and dignity under oppression. It starts as a survival posture, not a fashion.</li>
+          <li><strong>How it spread.</strong> The Beat poets of the 1950s and later punk musicians each re-coded cool as youthful, rebellious, anti-establishment — which is why cool is forever tied to youth and subversion.</li>
+          <li><strong>An older cousin.</strong> Cool has a Renaissance ancestor: <em>sprezzatura</em>, the art of making the difficult look effortless — "studied nonchalance," arguably the core mechanic of cool before the word existed.</li>
+          <li><strong>Cool vs. wealth.</strong> Cool defines itself <em>against</em> obvious displays of wealth or effort — the "swag gap." It's why Zuckerberg and the manosphere's deliberate attempts to seem cool backfire: visible trying and money-flexing read as the opposite.</li>
+          <li><strong>The built-in paradox.</strong> The moment you <em>try</em> to be cool, you stop being cool. So is cool an attitude you can adopt, or a state that by definition can't be consciously occupied?</li>
+          <li><strong>Is it even good?</strong> They close on ethics: is cool inherently narcissistic — built on detachment and not caring? The point isn't a tidy answer but noticing how much weight this casual little word secretly carries.</li>
+        </ol>
+        <div class="controls">
+          <button class="btn next">Begin the journey</button>
+          <button class="btn ghost reveal-all">Reveal all</button>
+        </div>
+        <div class="done-note">&#10003; You've unpacked "cool" — explore further below.</div>
+      </div>
+
+      <div class="learn-more">
+        <h3>Learn more</h3>
+        <ul>
+          <li><a href="https://overthinkpodcast.com/episodes/episode-175-mhs34">Full episode page: transcript &amp; works discussed</a></li>
+          <li><a href="https://overthinkpodcast.com/episodes">Browse all Overthink episodes</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/Sprezzatura">Sprezzatura — the Renaissance art of effortlessness</a></li>
+        </ul>
+      </div>
+
+      <a class="listen" href="https://overthinkpodcast.com/episodes/episode-175-mhs34">Listen, transcript &amp; works discussed &rarr;</a>
+    </article>
+  </section>
+
+  <!-- ============ EAT YOUR CRUST ============ -->
+  <section class="panel" id="crust">
+    <!-- INSERT:crust -->
+    <article class="card" data-ep="crust::turning-30" data-bg="linear-gradient(165deg,#faf3e8 0%,#f1e3cd 55%,#e9d6b8 100%)" data-img="https://storage.buzzsprout.com/f9i50010iqnieuz7igjb40lzf7fb?.jpg">
+      <p class="stamp"><span class="badge notes">From show notes</span> Added May 30, 2026</p>
+      <p class="ep">Turning 30</p>
+      <p class="meta">with Crystal Jiao &amp; Jeesoo Kim &middot; released May 6, 2026</p>
+
+      <h3>What it's about</h3>
+      <p>Both hosts turn 30 in 2026. Crystal — already there — sits Jeesoo down and walks her through what being 30 has actually felt like: the changes, the shifts, and the fears of a new decade.</p>
+
+      <h3>The journey: turning 30</h3>
+      <p class="framing">A heart-to-heart, revealed step by step.</p>
+      <div class="journey">
+        <div class="progress"><span></span></div>
+        <p class="counter"></p>
+        <ol class="steps">
+          <li><strong>The framing.</strong> 2026 is the year both hosts turn 30, kicking off a milestone-year theme. Crystal crossed over first, so she debriefs Jeesoo and the listener.</li>
+          <li><strong>The dread going in.</strong> They name the cultural baggage — the sense that your twenties are a countdown and 30 is the deadline to "have it figured out."</li>
+          <li><strong>What it's actually like.</strong> Crystal walks through the real changes: shifting priorities, evolving friendships and social life, and growing confidence — which fears were overblown vs. real.</li>
+          <li><strong>The Asian-American, Bay Area lens.</strong> Family expectations, tech-scene pressure, and cultural messaging about timelines all color how 30 lands for them.</li>
+          <li><strong>The takeaway.</strong> Ultimately reassuring — a friend-to-friend message that the milestone is far less of a cliff than the build-up suggests.</li>
+        </ol>
+        <div class="controls">
+          <button class="btn next">Begin the journey</button>
+          <button class="btn ghost reveal-all">Reveal all</button>
+        </div>
+        <div class="done-note">&#10003; That's the heart of it. A couple of links below.</div>
+      </div>
+
+      <div class="learn-more">
+        <h3>Learn more</h3>
+        <ul>
+          <li><a href="https://eatyourcrust.com">Eat Your Crust website</a></li>
+          <li><a href="https://instagram.com/eatyourcrustpod">@eatyourcrustpod on Instagram</a></li>
+          <li><a href="https://ko-fi.com/eatyourcrust">Support the show</a></li>
+        </ul>
+      </div>
+
+      <a class="listen" href="https://eatyourcrust.com">Listen &rarr;</a>
+    </article>
+  </section>
+
+  <!-- ============ 硅谷101 ============ -->
+  <section class="panel" id="sv101">
+    <!-- INSERT:sv101 -->
+    <article class="card" data-ep="sv101::e238-harness-ai-first" data-bg="linear-gradient(165deg,#eef0f7 0%,#dfe1ef 55%,#cdd1e6 100%)" data-img="https://media24.fireside.fm/file/fireside-images-2024/podcasts/images/f/f0f20376-8faf-4940-b920-84af6c734e2d/cover_medium.jpg">
+      <p class="stamp"><span class="badge notes">From show notes</span> Added May 30, 2026</p>
+      <p class="ep">E238｜Harness 时代 AI-First 的组织架构：从信任人到信任 AI</p>
+      <p class="meta">主播 泓君 · 嘉宾 Creao 三位创始人（Kai / Peter / Clark）· 2026 年 5 月 24 日</p>
+
+      <h3>本期内容</h3>
+      <p>"Harness Engineering（挽具工程）"正成为硅谷新共识，Anthropic、OpenAI 都在探索。本期泓君对话硅谷创业公司 Creao 的三位创始人，聊他们如何把 AI 做成组织的"生产力主导者"——99% 的代码由 AI 完成、每天 3–8 次生产部署，以及 AI-First 转型中最难的一步：让所有人真正信任 AI。</p>
+
+      <h3>The journey：AI-First 组织转型</h3>
+      <p class="framing">从一个工程范式，走到一整套组织与人的重构——逐步展开。</p>
+      <div class="journey">
+        <div class="progress"><span></span></div>
+        <p class="counter"></p>
+        <ol class="steps">
+          <li><strong>什么是 Harness（挽具）。</strong>它是一种"榨干"大模型能力的工程范式，范围远大于 prompt / context engineering。成败关键在于设计好系统自身的 <em>feedback loop</em>——让 AI 在闭环里自我迭代，而非靠人一条条调教。</li>
+          <li><strong>和传统软件的根本区别。</strong>传统软件是"静态、人主导"；Harness 是"动态、AI 主导迭代"。开发的重心从写功能，转向搭建一个能自己跑、自己修的智能体系统。</li>
+          <li><strong>效率到底有多夸张。</strong>嘉宾 Creao 的实战数据：约 99% 代码由 AI 完成，平均每天 3–8 次生产部署，过去要六周的产品流程现在一天跑完。这组数字来自 Peter Pang 在 X 上百万阅读的爆文《Why Your "AI-First" Strategy Is Probably Wrong》。</li>
+          <li><strong>AI-First ≠ "用 AI"。</strong>想要 100×、1000× 的提效，就不能把 AI 当工具，而要让它成为所有生产力的主导者。落地第一步是<em>重构流程、降低对齐成本</em>，而不是在旧流程上加挂 AI。</li>
+          <li><strong>组织怎么变。</strong>放弃传统开会讨论、让 AI 主导对齐，沟通成本大幅下降；Agent 主导排查 bug，50% 以上问题由 AutoFixing 自动修复；搭一整套 Agent 系统，只需 1 名 Architect 用一周把框架定好。</li>
+          <li><strong>出错怎么办。</strong>Harness 的核心观念：AI 是动态系统，出错时要去"弥补系统"，而不是简单纠正这一次的错。甚至要意识到——你的内容和产品，未来的受众可能是 Agent。</li>
+          <li><strong>转型最难的一步。</strong>是否能让所有员工"信任 AI"。只要有人觉得"还不如人做"，改造就会被无限拉长；大企业难转型，卡在合规问题与人员过多。信任从人转向 AI 需要 guardrails，而拿掉产品经理这一角色后，对齐成本反而更低。</li>
+          <li><strong>人的价值与"资深悖论"。</strong>初级工程师比资深更适应 AI 时代；过去十年积累的专长正快速贬值，但资深工程师仍有竞争力——因为核心能力不再是写代码，而是"找出 AI Planning 的缺陷"和"判断什么是有价值的"。人类未来最核心的能力：定义需求、review 结果。</li>
+        </ol>
+        <div class="controls">
+          <button class="btn next">Begin the journey</button>
+          <button class="btn ghost reveal-all">Reveal all</button>
+        </div>
+        <div class="done-note">&#10003; 一条从工程到组织、再到人的完整脉络。下面可以继续深入。</div>
+      </div>
+
+      <div class="learn-more">
+        <h3>Learn more</h3>
+        <ul>
+          <li><a href="https://x.com/intuitiveml/status/2043545596699750791">《Why Your "AI-First" Strategy Is Probably Wrong》（Peter Pang 原文）</a></li>
+          <li><a href="https://x.com/intuitiveml/status/2048912026018484317">《The Self-Healing Agent Harness》</a></li>
+          <li><a href="http://creao.ai">CreaoAI（嘉宾所在公司）</a></li>
+          <li><a href="https://feeds.fireside.fm/sv101/rss">硅谷101 RSS 订阅</a></li>
+        </ul>
+      </div>
+
+      <a class="listen" href="https://sv101.fireside.fm/251">收听本期 &amp; 完整 shownotes &rarr;</a>
+      <p class="note">基于节目官方 shownotes（含分段时间戳）整理，非逐字转录。</p>
+    </article>
+  </section>
+
+  <footer>Generated automatically each morning. New episodes are added to the top of each show's tab; duplicates are skipped.</footer>
+</div>
+
+<script>
+  // Give each card a faint content image behind it (kept readable by a light overlay)
+  document.querySelectorAll('.card[data-img]').forEach(function (c) {
+    var img = c.dataset.img;
+    c.style.backgroundImage =
+      "linear-gradient(rgba(255,255,255,0.90), rgba(255,255,255,0.94)), url('" + img + "')";
+    c.style.backgroundSize = "cover";
+    c.style.backgroundPosition = "center";
+    c.style.backgroundRepeat = "no-repeat";
+  });
+
+  // Set the page background to match the top (newest) episode of a panel
+  var DEFAULT_BG = '#f6f5f1';
+  function applyBackground(panel) {
+    var topCard = panel.querySelector('.card[data-bg]');
+    document.body.style.background = (topCard && topCard.dataset.bg) ? topCard.dataset.bg : DEFAULT_BG;
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (b) { b.classList.remove('active'); });
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      var panel = document.getElementById(btn.dataset.tab);
+      panel.classList.add('active');
+      applyBackground(panel);
+    });
+  });
+  // Apply on load for the initially-active panel
+  var firstActive = document.querySelector('.panel.active');
+  if (firstActive) { applyBackground(firstActive); }
+
+  // ---------- Home: watchlist + add-a-show ----------
+  // Shows that already have a tab in this page (canonical/tracked)
+  var TRACKED = [
+    { id: 'ologies',   name: 'Ologies with Alie Ward', mode: 'transcript', url: 'https://www.alieward.com/ologies' },
+    { id: 'overthink', name: 'Overthink',               mode: 'notes',      url: 'https://overthinkpodcast.com/' },
+    { id: 'crust',     name: 'Eat Your Crust',          mode: 'feed',       url: 'https://rss.buzzsprout.com/276729.rss' },
+    { id: 'sv101',     name: '硅谷101',                  mode: 'auto',       url: 'https://sv101.fireside.fm/' }
+  ];
+
+  function slugify(s) {
+    return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  function loadPending() {
+    try { return JSON.parse(localStorage.getItem('pendingShows') || '[]'); }
+    catch (e) { return []; }
+  }
+  function savePending(list) {
+    localStorage.setItem('pendingShows', JSON.stringify(list));
+  }
+
+  function renderWatchlist() {
+    var ul = document.getElementById('watchlist');
+    if (!ul) return;
+    var trackedIds = TRACKED.map(function (s) { return s.id; });
+    // Drop any pending entries that are now tracked (avoids duplicates)
+    var pending = loadPending().filter(function (s) { return trackedIds.indexOf(s.id) === -1; });
+    savePending(pending);
+    ul.innerHTML = '';
+    TRACKED.forEach(function (s) {
+      ul.appendChild(wlItem(s.name, s.url, 'tracked'));
+    });
+    pending.forEach(function (s) {
+      ul.appendChild(wlItem(s.name, s.url, 'pending'));
+    });
+  }
+  function wlItem(name, url, status) {
+    var li = document.createElement('li');
+    var n = document.createElement('span'); n.className = 'wl-name'; n.textContent = name;
+    var pill = document.createElement('span');
+    pill.className = 'pill ' + status;
+    pill.textContent = status === 'tracked' ? 'Tracked' : 'Pending — starts next run';
+    var u = document.createElement('span'); u.className = 'wl-url'; u.textContent = url || '';
+    li.appendChild(n); li.appendChild(pill); if (url) li.appendChild(u);
+    return li;
+  }
+
+  var addForm = document.getElementById('add-show');
+  if (addForm) {
+    addForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = document.getElementById('show-name').value.trim();
+      var url = document.getElementById('show-url').value.trim();
+      var status = document.getElementById('add-status');
+      if (!name || !url) return;
+      var id = slugify(name);
+      var pending = loadPending();
+      var exists = TRACKED.some(function (s) { return s.id === id; }) ||
+                   pending.some(function (s) { return s.id === id; });
+      if (exists) {
+        status.textContent = '“' + name + '” is already on your list.';
+        return;
+      }
+      pending.push({ id: id, name: name, url: url, mode: 'auto' });
+      savePending(pending);
+      renderWatchlist();
+      addForm.reset();
+      var msg = 'Add a new podcast to my tracker watchlist: "' + name + '" — source URL: ' + url +
+                '. Please add it to watchlist.json (mode "auto") and create its tab on the next run.';
+      var sender = (window.cowork && typeof window.cowork.sendPrompt === 'function')
+        ? window.cowork.sendPrompt
+        : (typeof sendPrompt === 'function' ? sendPrompt : null);
+      if (sender) {
+        sender(msg);
+        status.textContent = 'Sent “' + name + '” to Claude — it’ll be added to your watchlist and get a tab on the next run.';
+      } else {
+        status.textContent = 'Added “' + name + '” to the pending list below.';
+      }
+    });
+  }
+
+  renderWatchlist();
+
+  // Step-by-step journeys (each card is independent)
+  document.querySelectorAll('.journey').forEach(function (j) {
+    var steps = Array.prototype.slice.call(j.querySelectorAll('.steps li'));
+    var bar = j.querySelector('.progress > span');
+    var counter = j.querySelector('.counter');
+    var nextBtn = j.querySelector('.next');
+    var allBtn = j.querySelector('.reveal-all');
+    var done = j.querySelector('.done-note');
+    var learnMore = j.parentElement.querySelector('.learn-more');
+    var shown = 0;
+    var total = steps.length;
+
+    function render() {
+      var pct = Math.round((shown / total) * 100);
+      bar.style.width = pct + '%';
+      if (shown === 0) { counter.textContent = total + ' insights to uncover'; }
+      else if (shown < total) { counter.textContent = 'Step ' + shown + ' of ' + total; }
+      else { counter.textContent = 'Complete — ' + total + ' of ' + total; }
+
+      if (shown === 0) { nextBtn.textContent = 'Begin the journey'; }
+      else if (shown < total) { nextBtn.textContent = 'Next step'; }
+
+      if (shown >= total) {
+        nextBtn.style.display = 'none';
+        allBtn.style.display = 'none';
+        done.style.display = 'block';
+        if (learnMore) { learnMore.style.display = 'block'; }
+      }
+    }
+
+    function reveal(n) {
+      for (var i = shown; i < n && i < total; i++) { steps[i].classList.add('revealed'); }
+      shown = Math.min(n, total);
+      render();
+    }
+
+    nextBtn.addEventListener('click', function () { reveal(shown + 1); });
+    allBtn.addEventListener('click', function () { reveal(total); });
+    render();
+  });
+</script>
+</body>
+</html>
